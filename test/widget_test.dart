@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goods_flutter/calculator.dart';
@@ -220,6 +223,17 @@ void main() {
     expect(bytes.length, greaterThan(100));
     expect(bytes[0], 0x50);
     expect(bytes[1], 0x4b);
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final sheetFile = archive.files.firstWhere((e) => e.name == 'xl/worksheets/sheet1.xml');
+    final sheet = utf8.decode(sheetFile.content as List<int>);
+    expect(sheet, contains('录入时间'));
+    expect(sheet, contains('差异'));
+    expect(sheet, contains('系统库存'));
+    expect(sheet, contains('实际库存'));
+    expect(sheet, isNot(contains('包装数量')));
+    expect(sheet, isNot(contains('XS批次号')));
+    expect(sheet, contains('2026-11-25 10:00'));
+    expect(sheet, contains('<v>-15</v>'));
   });
 
   test('box calculator handles expression and remainder', () {

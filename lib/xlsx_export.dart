@@ -13,10 +13,9 @@ class InventoryXlsx {
       '录入时间',
       '系统库存',
       '实际库存',
+      '差异',
       '物料代码',
-      '包装数量',
       '物料描述',
-      'XS批次号',
       '供应商编码',
     ];
     final rows = <List<dynamic>>[headers];
@@ -26,10 +25,9 @@ class InventoryXlsx {
         _formatTime(record.createdAt),
         record.systemStock,
         record.actualStock,
+        record.actualStock - record.systemStock,
         record.materialCode,
-        record.perBox,
         record.description,
-        record.batch,
         i < supplierCodes.length ? supplierCodes[i] : '',
       ]);
     }
@@ -82,7 +80,7 @@ class InventoryXlsx {
 </styleSheet>''',
       'xl/worksheets/sheet1.xml': '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<cols><col min="1" max="8" width="20" customWidth="1"/></cols>
+<cols><col min="1" max="7" width="20" customWidth="1"/></cols>
 <sheetData>$sheetRows</sheetData>
 </worksheet>''',
     };
@@ -105,6 +103,6 @@ class InventoryXlsx {
   static String _formatTime(DateTime date) {
     String two(int value) => value.toString().padLeft(2, '0');
     return '${date.year}-${two(date.month)}-${two(date.day)} '
-        '${two(date.hour)}:${two(date.minute)}:${two(date.second)}';
+        '${two(date.hour)}:00';
   }
 }
