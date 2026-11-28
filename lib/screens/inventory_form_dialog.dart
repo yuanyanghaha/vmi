@@ -54,6 +54,12 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
     return null;
   }
 
+  void _insertPlus(TextEditingController controller) {
+    controller.text = '${controller.text}+';
+    controller.selection =
+        TextSelection.collapsed(offset: controller.text.length);
+  }
+
   Future<void> _pickImage() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -119,8 +125,8 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
         break;
       }
       if (existing != null) {
-        _system.text = '${existing.systemStock}';
-        _actual.text = '${existing.actualStock}';
+        _system.text = existing.systemExpression;
+        _actual.text = existing.actualExpression;
         _perBox.text = '${existing.perBox}';
         _desc.text = existing.description;
         _batch.text = existing.batch;
@@ -146,12 +152,16 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
   }
 
   int? _parseStock(String text, String label) {
-    final value = int.tryParse(text.trim());
-    if (value == null || value < 0) {
-      setState(() => _error = '$label 需要是非负整数');
+    try {
+      final value = ExpressionEvaluator.evaluate(text);
+      if (value < 0 || value != value.roundToDouble()) {
+        throw const FormatException('必须是整数');
+      }
+      return value.toInt();
+    } catch (e) {
+      setState(() => _error = '$label 格式错误：$e');
       return null;
     }
-    return value;
   }
 
   Future<String> _saveImage(String source) async {
@@ -202,6 +212,8 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
         batch: _batch.text.trim(),
         manufacturer: supplier.name,
         imagePath: image,
+        systemExpression: _system.text.trim(),
+        actualExpression: _actual.text.trim(),
       );
       if (mounted) Navigator.pop(context, record);
     } catch (e) {
@@ -437,8 +449,16 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
                           child: TextField(
                             controller: _system,
                             keyboardType: TextInputType.number,
-                            decoration:
-                                const InputDecoration(labelText: '系统库存'),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(RegExp(r'[0-9+]'))
+                            ],
+                            decoration: InputDecoration(
+                              labelText: '系统库存（支持 100+100）',
+                              suffixIcon: IconButton(
+                                onPressed: () => _insertPlus(_system),
+                                icon: const Icon(Icons.add, size: 18),
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -447,10 +467,14 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
                             controller: _actual,
                             keyboardType: TextInputType.number,
                             inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly
+                              FilteringTextInputFormatter.allow(RegExp(r'[0-9+]'))
                             ],
-                            decoration: const InputDecoration(
-                              labelText: '实际库存',
+                            decoration: InputDecoration(
+                              labelText: '实际库存（支持 100+100）',
+                              suffixIcon: IconButton(
+                                onPressed: () => _insertPlus(_actual),
+                                icon: const Icon(Icons.add, size: 18),
+                              ),
                             ),
                           ),
                         ),

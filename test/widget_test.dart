@@ -205,6 +205,28 @@ void main() {
     expect(SupplierMatcher.matchAny(['甲供应商', '无匹配'], suppliers)?.code, '10004');
   });
 
+  test('inventory record keeps stock formulas through json', () {
+    final record = InventoryRecord(
+      id: '1',
+      createdAt: DateTime(2026, 11, 25, 10, 30),
+      systemStock: 200,
+      actualStock: 300,
+      materialCode: '890000001',
+      perBox: 45,
+      description: '测试物料',
+      batch: 'XS00000001',
+      manufacturer: '甲供应商',
+      imagePath: '',
+      systemExpression: '100+100',
+      actualExpression: '100+200',
+    );
+    final restored = InventoryRecord.fromJson(record.toJson());
+    expect(restored.systemStock, 200);
+    expect(restored.actualStock, 300);
+    expect(restored.systemExpression, '100+100');
+    expect(restored.actualExpression, '100+200');
+  });
+
   test('inventory xlsx is a zip package', () {
     final bytes = InventoryXlsx.build([
       InventoryRecord(

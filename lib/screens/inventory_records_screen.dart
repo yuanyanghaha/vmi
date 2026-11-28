@@ -518,10 +518,10 @@ class _InventoryRecordsScreenState extends State<InventoryRecordsScreen> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              _pill('系统 ${record.systemStock}', const Color(0xFFEEF4FF),
-                  AppColors.primary),
-              _pill('实际 ${record.actualStock}', const Color(0xFFECFDF3),
-                  AppColors.green),
+              _pill(_stockLabel('系统', record.systemStock, record.systemExpression),
+                  const Color(0xFFEEF4FF), AppColors.primary),
+              _pill(_stockLabel('实际', record.actualStock, record.actualExpression),
+                  const Color(0xFFECFDF3), AppColors.green),
               _pill('包装 ${record.perBox}', const Color(0xFFFFFAEB),
                   const Color(0xFFB54708)),
               _pill(
@@ -580,6 +580,13 @@ class _InventoryRecordsScreenState extends State<InventoryRecordsScreen> {
     );
   }
 
+  String _stockLabel(String label, int value, String expression) {
+    if (expression.isNotEmpty && expression != '$value') {
+      return '$label $value（$expression）';
+    }
+    return '$label $value';
+  }
+
   Widget _pill(String text, Color background, Color foreground) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -626,8 +633,8 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
   void initState() {
     super.initState();
     final record = widget.record;
-    _system = TextEditingController(text: '${record.systemStock}');
-    _actual = TextEditingController(text: '${record.actualStock}');
+    _system = TextEditingController(text: record.systemExpression);
+    _actual = TextEditingController(text: record.actualExpression);
     _code = TextEditingController(text: record.materialCode);
     _perBox = TextEditingController(text: '${record.perBox}');
     _desc = TextEditingController(text: record.description);
@@ -699,6 +706,8 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
           batch: _batch.text.trim(),
           manufacturer: supplier.name,
           imagePath: widget.record.imagePath,
+          systemExpression: _system.text.trim(),
+          actualExpression: _actual.text.trim(),
         ),
       );
     } on FormatException catch (e) {
@@ -724,7 +733,21 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
                       child: TextField(
                     controller: _system,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: '系统库存'),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: '系统库存（支持 100+100）',
+                      suffixIcon: IconButton(
+                        tooltip: '插入 +',
+                        onPressed: () {
+                          _system.text = '${_system.text}+';
+                          _system.selection = TextSelection.collapsed(
+                              offset: _system.text.length);
+                        },
+                        icon: const Icon(Icons.add, size: 18),
+                      ),
+                    ),
                   )),
                   const SizedBox(width: 8),
                   Expanded(

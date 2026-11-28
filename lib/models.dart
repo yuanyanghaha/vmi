@@ -222,6 +222,8 @@ class InventoryRecord {
   final String batch;
   final String manufacturer;
   final String imagePath;
+  final String systemExpression;
+  final String actualExpression;
 
   InventoryRecord({
     required this.id,
@@ -234,7 +236,10 @@ class InventoryRecord {
     required this.batch,
     required this.manufacturer,
     required this.imagePath,
-  });
+    String? systemExpression,
+    String? actualExpression,
+  })  : systemExpression = systemExpression ?? '$systemStock',
+        actualExpression = actualExpression ?? '$actualStock';
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -247,6 +252,8 @@ class InventoryRecord {
         'batch': batch,
         'manufacturer': manufacturer,
         'imagePath': imagePath,
+        'systemExpression': systemExpression,
+        'actualExpression': actualExpression,
       };
 
   factory InventoryRecord.fromJson(Map<String, dynamic> json) => InventoryRecord(
@@ -260,6 +267,8 @@ class InventoryRecord {
         batch: json['batch'] as String? ?? '',
         manufacturer: json['manufacturer'] as String? ?? '',
         imagePath: json['imagePath'] as String? ?? '',
+        systemExpression: json['systemExpression'] as String?,
+        actualExpression: json['actualExpression'] as String?,
       );
 }
 
