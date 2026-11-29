@@ -224,6 +224,7 @@ class InventoryRecord {
   final String imagePath;
   final String systemExpression;
   final String actualExpression;
+  final String remark;
 
   InventoryRecord({
     required this.id,
@@ -238,6 +239,7 @@ class InventoryRecord {
     required this.imagePath,
     String? systemExpression,
     String? actualExpression,
+    this.remark = '',
   })  : systemExpression = systemExpression ?? '$systemStock',
         actualExpression = actualExpression ?? '$actualStock';
 
@@ -254,6 +256,7 @@ class InventoryRecord {
         'imagePath': imagePath,
         'systemExpression': systemExpression,
         'actualExpression': actualExpression,
+        'remark': remark,
       };
 
   factory InventoryRecord.fromJson(Map<String, dynamic> json) => InventoryRecord(
@@ -269,6 +272,7 @@ class InventoryRecord {
         imagePath: json['imagePath'] as String? ?? '',
         systemExpression: json['systemExpression'] as String?,
         actualExpression: json['actualExpression'] as String?,
+        remark: json['remark'] as String? ?? '',
       );
 }
 

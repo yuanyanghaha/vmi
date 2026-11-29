@@ -219,12 +219,14 @@ void main() {
       imagePath: '',
       systemExpression: '100+100',
       actualExpression: '100+200',
+      remark: '测试备注',
     );
     final restored = InventoryRecord.fromJson(record.toJson());
     expect(restored.systemStock, 200);
     expect(restored.actualStock, 300);
     expect(restored.systemExpression, '100+100');
     expect(restored.actualExpression, '100+200');
+    expect(restored.remark, '测试备注');
   });
 
   test('inventory xlsx is a zip package', () {

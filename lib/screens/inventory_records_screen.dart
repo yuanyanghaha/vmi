@@ -212,7 +212,12 @@ class _InventoryRecordsScreenState extends State<InventoryRecordsScreen> {
     );
     if (created == null) return;
     final list = await AppRepository.loadInventory();
-    list.insert(0, created);
+    final existingIndex = list.indexWhere((e) => e.id == created.id);
+    if (existingIndex >= 0) {
+      list[existingIndex] = created;
+    } else {
+      list.insert(0, created);
+    }
     await AppRepository.saveInventory(list);
     final added = await _syncMissingToCatalog(only: created);
     if (!mounted) return;
@@ -220,8 +225,13 @@ class _InventoryRecordsScreenState extends State<InventoryRecordsScreen> {
       _records = list;
       _page = 0;
     });
-    showMessage(context,
-        added > 0 ? '库存已保存，并同步到货品配置' : '库存记录已保存');
+    showMessage(
+        context,
+        created.id.isNotEmpty && existingIndex >= 0
+            ? '原库存记录已更新'
+            : added > 0
+                ? '库存已保存，并同步到货品配置'
+                : '库存记录已保存');
   }
 
 
@@ -575,6 +585,23 @@ class _InventoryRecordsScreenState extends State<InventoryRecordsScreen> {
               ),
             ],
           ),
+          if (record.remark.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.sticky_note_2_outlined,
+                      size: 14, color: Color(0xFF98A2B3)),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(record.remark,
+                        style: const TextStyle(
+                            fontSize: 11, color: Color(0xFF475467))),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -625,6 +652,7 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
   late final TextEditingController _perBox;
   late final TextEditingController _desc;
   late final TextEditingController _batch;
+  late final TextEditingController _remark;
   String? _supplierCode;
   String? _error;
   int? _actualPreview;
@@ -639,6 +667,7 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
     _perBox = TextEditingController(text: '${record.perBox}');
     _desc = TextEditingController(text: record.description);
     _batch = TextEditingController(text: record.batch);
+    _remark = TextEditingController(text: record.remark);
     for (final supplier in widget.suppliers) {
       if (record.manufacturer.contains(supplier.name)) {
         _supplierCode = supplier.code;
@@ -658,6 +687,7 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
     _perBox.dispose();
     _desc.dispose();
     _batch.dispose();
+    _remark.dispose();
     super.dispose();
   }
 
@@ -708,6 +738,7 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
           imagePath: widget.record.imagePath,
           systemExpression: _system.text.trim(),
           actualExpression: _actual.text.trim(),
+          remark: _remark.text.trim(),
         ),
       );
     } on FormatException catch (e) {
@@ -800,6 +831,13 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
               TextField(
                 controller: _batch,
                 decoration: const InputDecoration(labelText: 'XS 批次号'),
+              ),
+              TextField(
+                controller: _remark,
+                maxLines: 2,
+                minLines: 1,
+                decoration: const InputDecoration(
+                    labelText: '备注', alignLabelWithHint: true),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(

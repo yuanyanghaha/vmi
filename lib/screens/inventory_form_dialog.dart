@@ -29,11 +29,14 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
   final _perBox = TextEditingController();
   final _desc = TextEditingController();
   final _batch = TextEditingController();
+  final _remark = TextEditingController();
   String? _supplierCode;
   String _recognizedManufacturer = '';
   String? _imagePath;
   String? _error;
   String _hint = '';
+  String _editingId = '';
+  DateTime? _editingCreatedAt;
   bool _busy = false;
 
   @override
@@ -44,6 +47,7 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
     _perBox.dispose();
     _desc.dispose();
     _batch.dispose();
+    _remark.dispose();
     super.dispose();
   }
 
@@ -125,16 +129,21 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
         break;
       }
       if (existing != null) {
+        _editingId = existing.id;
+        _editingCreatedAt = existing.createdAt;
         _system.text = existing.systemExpression;
         _actual.text = existing.actualExpression;
         _perBox.text = '${existing.perBox}';
         _desc.text = existing.description;
         _batch.text = existing.batch;
+        _remark.text = existing.remark;
         final existingSupplier =
             SupplierMatcher.match(existing.manufacturer, widget.suppliers);
         if (existingSupplier != null) _supplierCode = existingSupplier.code;
-        _hint = '已存在该货品库存，已带出原有数据';
+        _hint = '已存在该货品库存，保存将更新原记录';
       } else {
+        _editingId = '';
+        _editingCreatedAt = null;
         _hint = '';
       }
       if (data.materialCode.isEmpty &&
@@ -202,8 +211,10 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
       String image = '';
       if (_imagePath != null) image = await _saveImage(_imagePath!);
       final record = InventoryRecord(
-        id: '${DateTime.now().microsecondsSinceEpoch}',
-        createdAt: DateTime.now(),
+        id: _editingId.isNotEmpty
+            ? _editingId
+            : '${DateTime.now().microsecondsSinceEpoch}',
+        createdAt: _editingCreatedAt ?? DateTime.now(),
         systemStock: system,
         actualStock: actual,
         materialCode: _code.text.trim(),
@@ -214,6 +225,7 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
         imagePath: image,
         systemExpression: _system.text.trim(),
         actualExpression: _actual.text.trim(),
+        remark: _remark.text.trim(),
       );
       if (mounted) Navigator.pop(context, record);
     } catch (e) {
@@ -501,6 +513,13 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
                       controller: _batch,
                       decoration: const InputDecoration(labelText: 'XS 批次号'),
                     ),
+                    TextField(
+                      controller: _remark,
+                      maxLines: 2,
+                      minLines: 1,
+                      decoration: const InputDecoration(
+                          labelText: '备注', alignLabelWithHint: true),
+                    ),
                     const SizedBox(height: 4),
                     DropdownButtonFormField<String>(
                       // ignore: deprecated_member_use
@@ -557,7 +576,11 @@ class _InventoryFormDialogState extends State<InventoryFormDialog> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _busy ? null : _save,
-                  child: Text(_busy ? '保存中...' : '保存库存记录'),
+                  child: Text(_busy
+                      ? '保存中...'
+                      : _editingId.isNotEmpty
+                          ? '保存修改'
+                          : '保存库存记录'),
                 ),
               ),
             ),
